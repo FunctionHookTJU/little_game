@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>你是不是大烧杯</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+            background: linear-gradient(135deg, #ffc0cb 0%, #ffb6c1 50%, #ffb3d9 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: #dc1162;
+            margin-bottom: 30px;
+            font-size: 32px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-group {
+            margin-bottom: 30px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #ee5a24;
+        }
+
+        button {
+            background: linear-gradient(135deg, #ff6b6b 0%, #c23616 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 107, 107, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .progress-container {
+            display: none;
+            margin: 30px 0;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background-color: #f0f0f0;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ed3030 0%, #7e170a 100%);
+            width: 0%;
+            transition: width 0.1s linear;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .result-container {
+            display: none;
+            margin-top: 30px;
+            padding: 30px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .luck-index {
+            font-size: 48px;
+            font-weight: bold;
+            color: #b1130d;
+            margin: 20px 0;
+        }
+
+        .luck-level {
+            font-size: 24px;
+            color: #b50d0d;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .luck-description {
+            font-size: 16px;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .emoji {
+            font-size: 60px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎊 测测你烧杯指数 🎊</h1>
+        
+        <div class="input-group">
+            <input type="text" id="nameInput" placeholder="请输入你的名字" maxlength="20">
+        </div>
+        
+        <button id="calculateBtn" onclick="calculateLuck()">开始测试</button>
+        
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+        
+        <div class="result-container" id="resultContainer">
+            <div class="emoji" id="emoji"></div>
+            <div class="luck-index" id="luckIndex"></div>
+            <div class="luck-level" id="luckLevel"></div>
+            <div class="luck-description" id="luckDescription"></div>
+        </div>
+    </div>
+
+    <script>
+        // 简单的哈希函数
+        function hashString(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                const char = str.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash; // Convert to 32bit integer
+            }
+            return Math.abs(hash).toString();
+        }
+
+        // 根据指数获取等级信息
+        function getLevelInfo(index) {
+            const levels = [
+                { name: "㊗️", emoji: "㊗️", desc: "见到你的人都变成㊗️了。" },
+                { name: "完全不烧", emoji: "㊗️", desc: "完全不烧呢，火炉都熄灭了！" },
+                { name: "平平淡淡", emoji: "🙂", desc: "普通人的水平，大家都这样。" },
+                { name: "可圈可点", emoji: "😊", desc: "有些人会觉得你很烧，但也只是有些了" },
+                { name: "烧有姿色", emoji: "😄", desc: "穿上合适的衣服已经能够烧起来了！" },
+                { name: "烧气逼人", emoji: "😁", desc: "齁哦哦！大家开始喜欢你了！" },
+                { name: "美神降临", emoji: "🤩", desc: "在P站能收获上万点击的程度，齁哦哦！" },
+                { name: "斩男斩女", emoji: "🥰", desc: "性别已经不重要了，所有人都认为你烧到齁！" },
+                { name: "优秀符离集", emoji: "👩‍🦰", desc: "是一个优秀的烧杯，只是看到就会感到烧。" },
+                { name: "符离集之王", emoji: "😍", desc: "传说中的符离集之王！烧杯本人！" },
+                { name: "宇宙终极烧杯", emoji: "🥵", desc: "传说中人们听到你的名字就会不由得齁哦哦哦❤️起来！" }
+            ];
+            
+            const levelIndex = Math.floor(index / 10);
+            return levels[Math.min(levelIndex, levels.length - 1)];
+        }
+
+        // 计算幸运指数
+        async function calculateLuck() {
+            const nameInput = document.getElementById('nameInput');
+            const name = nameInput.value.trim();
+            
+            if (!name) {
+                alert('请输入你的名字！');
+                return;
+            }
+            
+            // 隐藏结果，显示进度条
+            document.getElementById('resultContainer').style.display = 'none';
+            document.getElementById('progressContainer').style.display = 'block';
+            document.getElementById('calculateBtn').disabled = true;
+            
+            const progressFill = document.getElementById('progressFill');
+            
+            // 1秒的进度条动画
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 1;
+                progressFill.style.width = progress + '%';
+                progressFill.textContent = progress + '%';
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    
+                    // 计算哈希值
+                    const hashValue = hashString(name);
+                    
+                    // 取前四位对101取余
+                    const firstFour = hashValue.substring(0, 4);
+                    const luckIndex = parseInt(firstFour) % 101;
+                    
+                    // 获取等级信息
+                    const levelInfo = getLevelInfo(luckIndex);
+                    
+                    // 显示结果
+                    setTimeout(() => {
+                        document.getElementById('progressContainer').style.display = 'none';
+                        document.getElementById('emoji').textContent = levelInfo.emoji;
+                        document.getElementById('luckIndex').textContent = luckIndex;
+                        document.getElementById('luckLevel').textContent = levelInfo.name;
+                        document.getElementById('luckDescription').textContent = levelInfo.desc;
+                        document.getElementById('resultContainer').style.display = 'block';
+                        document.getElementById('calculateBtn').disabled = false;
+                        
+                        // 重置进度条
+                        progressFill.style.width = '0%';
+                        progressFill.textContent = '';
+                    }, 200);
+                }
+            }, 10); // 每10ms更新一次，1000ms完成
+        }
+
+        // 支持回车键提交
+        document.getElementById('nameInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                calculateLuck();
+            }
+        });
+    </script>
+</body>
+</html>
